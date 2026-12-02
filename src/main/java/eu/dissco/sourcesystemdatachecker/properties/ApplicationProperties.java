@@ -10,7 +10,7 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties(prefix = "application")
 public class ApplicationProperties {
 
-  @NotBlank
-  private String pid = "https://doi.org/10.5281/to-do";
+	@NotBlank
+	private String pid = "https://doi.org/10.5281/to-do";
 
 }
