@@ -8,8 +8,8 @@ import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 @ConfigurationPropertiesScan
 public class SourceSystemDataCheckerApplication {
 
-  public static void main(String[] args) {
-    SpringApplication.run(SourceSystemDataCheckerApplication.class, args);
-  }
+	public static void main(String[] args) {
+		SpringApplication.run(SourceSystemDataCheckerApplication.class, args);
+	}
 
 }

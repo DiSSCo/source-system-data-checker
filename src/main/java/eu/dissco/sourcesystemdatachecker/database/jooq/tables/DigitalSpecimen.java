@@ -8,10 +8,12 @@ import eu.dissco.sourcesystemdatachecker.database.jooq.Indexes;
 import eu.dissco.sourcesystemdatachecker.database.jooq.Keys;
 import eu.dissco.sourcesystemdatachecker.database.jooq.Public;
 import eu.dissco.sourcesystemdatachecker.database.jooq.tables.records.DigitalSpecimenRecord;
+
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+
 import org.jooq.Condition;
 import org.jooq.Field;
 import org.jooq.Index;
@@ -21,13 +23,14 @@ import org.jooq.PlainSQL;
 import org.jooq.QueryPart;
 import org.jooq.SQL;
 import org.jooq.Schema;
-import org.jooq.Select;
 import org.jooq.Stringly;
 import org.jooq.Table;
 import org.jooq.TableField;
+import org.jooq.TableLike;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.Internal;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -128,11 +131,10 @@ public class DigitalSpecimen extends TableImpl<DigitalSpecimenRecord> {
      */
     public final TableField<DigitalSpecimenRecord, Instant> MODIFIED = createField(DSL.name("modified"), SQLDataType.INSTANT, this, "");
 
-  /**
-   * The column <code>public.digital_specimen.col_id</code>.
-   */
-  public final TableField<DigitalSpecimenRecord, String> COL_ID = createField(DSL.name("col_id"),
-      SQLDataType.CLOB, this, "");
+    /**
+     * The column <code>public.digital_specimen.col_id</code>.
+     */
+    public final TableField<DigitalSpecimenRecord, String> COL_ID = createField(DSL.name("col_id"), SQLDataType.CLOB, this, "");
 
     private DigitalSpecimen(Name alias, Table<DigitalSpecimenRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
@@ -170,9 +172,7 @@ public class DigitalSpecimen extends TableImpl<DigitalSpecimenRecord> {
 
     @Override
     public List<Index> getIndexes() {
-      return Arrays.asList(Indexes.DIGITAL_SPECIMEN_CREATED_IDX,
-          Indexes.DIGITAL_SPECIMEN_PHYSICAL_SPECIMEN_ID_IDX,
-          Indexes.DIGITAL_SPECIMEN_SOURCE_SYSTEM_ID_INDEX);
+        return Arrays.asList(Indexes.DIGITAL_SPECIMEN_CREATED_IDX, Indexes.DIGITAL_SPECIMEN_PHYSICAL_SPECIMEN_ID_IDX, Indexes.DIGITAL_SPECIMEN_SOURCE_SYSTEM_ID_INDEX);
     }
 
     @Override
@@ -224,7 +224,7 @@ public class DigitalSpecimen extends TableImpl<DigitalSpecimenRecord> {
      */
     @Override
     public DigitalSpecimen where(Condition condition) {
-        return new DigitalSpecimen(getQualifiedName(), aliased() ? this : null, null, condition);
+        return new DigitalSpecimen(getQualifiedName(), aliased() ? this : null, null, Internal.condition(this, condition));
     }
 
     /**
@@ -291,7 +291,7 @@ public class DigitalSpecimen extends TableImpl<DigitalSpecimenRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public DigitalSpecimen whereExists(Select<?> select) {
+    public DigitalSpecimen whereExists(TableLike<?> select) {
         return where(DSL.exists(select));
     }
 
@@ -299,7 +299,7 @@ public class DigitalSpecimen extends TableImpl<DigitalSpecimenRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public DigitalSpecimen whereNotExists(Select<?> select) {
+    public DigitalSpecimen whereNotExists(TableLike<?> select) {
         return where(DSL.notExists(select));
     }
 }
