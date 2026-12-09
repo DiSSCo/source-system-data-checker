@@ -15,28 +15,25 @@ import tools.jackson.databind.json.JsonMapper;
 @RequiredArgsConstructor
 public class RabbitMqPublisherService {
 
-  private final JsonMapper mapper;
-  private final RabbitTemplate rabbitTemplate;
-  private final RabbitMqProperties rabbitMqProperties;
+	private final JsonMapper mapper;
 
-  public void publishNameUsageEvent(DigitalSpecimenEvent event) {
-    rabbitTemplate.convertAndSend(
-        rabbitMqProperties.getNameUsage().getExchangeName(),
-        rabbitMqProperties.getNameUsage().getRoutingKeyName(), mapper.writeValueAsString(event)
-    );
-  }
+	private final RabbitTemplate rabbitTemplate;
 
-  public void publishMediaEvent(DigitalMediaEvent event) {
-    rabbitTemplate.convertAndSend(
-        rabbitMqProperties.getMedia().getExchangeName(),
-        rabbitMqProperties.getMedia().getRoutingKeyName(), mapper.writeValueAsString(event)
-    );
-  }
+	private final RabbitMqProperties rabbitMqProperties;
 
-  public void publishMasJobRequest(MasJobRequest masJobRequest) {
-    rabbitTemplate.convertAndSend(rabbitMqProperties.getMasScheduler().getExchangeName(),
-        rabbitMqProperties.getMasScheduler().getRoutingKeyName(),
-        mapper.writeValueAsString(masJobRequest));
-  }
+	public void publishNameUsageEvent(DigitalSpecimenEvent event) {
+		rabbitTemplate.convertAndSend(rabbitMqProperties.getNameUsage().getExchangeName(),
+				rabbitMqProperties.getNameUsage().getRoutingKeyName(), mapper.writeValueAsString(event));
+	}
+
+	public void publishMediaEvent(DigitalMediaEvent event) {
+		rabbitTemplate.convertAndSend(rabbitMqProperties.getMedia().getExchangeName(),
+				rabbitMqProperties.getMedia().getRoutingKeyName(), mapper.writeValueAsString(event));
+	}
+
+	public void publishMasJobRequest(MasJobRequest masJobRequest) {
+		rabbitTemplate.convertAndSend(rabbitMqProperties.getMasScheduler().getExchangeName(),
+				rabbitMqProperties.getMasScheduler().getRoutingKeyName(), mapper.writeValueAsString(masJobRequest));
+	}
 
 }

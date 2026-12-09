@@ -1,296 +1,273 @@
 package eu.dissco.sourcesystemdatachecker.service;
 
-import static eu.dissco.sourcesystemdatachecker.TestUtils.MEDIA_DOI_1;
-import static eu.dissco.sourcesystemdatachecker.TestUtils.MEDIA_DOI_2;
-import static eu.dissco.sourcesystemdatachecker.TestUtils.MEDIA_URI_1;
-import static eu.dissco.sourcesystemdatachecker.TestUtils.MEDIA_URI_2;
-import static eu.dissco.sourcesystemdatachecker.TestUtils.PHYSICAL_ID_1;
-import static eu.dissco.sourcesystemdatachecker.TestUtils.PHYSICAL_ID_2;
-import static eu.dissco.sourcesystemdatachecker.TestUtils.SOURCE_SYSTEM_PID;
-import static eu.dissco.sourcesystemdatachecker.TestUtils.SPECIMEN_DOI;
-import static eu.dissco.sourcesystemdatachecker.TestUtils.givenDigitalMediaEvent;
-import static eu.dissco.sourcesystemdatachecker.TestUtils.givenDigitalMediaRecord;
-import static eu.dissco.sourcesystemdatachecker.TestUtils.givenDigitalSpecimenEvent;
-import static eu.dissco.sourcesystemdatachecker.TestUtils.givenDigitalSpecimenEventWithMedia;
-import static eu.dissco.sourcesystemdatachecker.TestUtils.givenDigitalSpecimenRecord;
-import static eu.dissco.sourcesystemdatachecker.TestUtils.givenDigitalSpecimenRecordWithMedia;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anySet;
-import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.then;
-import static org.mockito.Mockito.times;
-
 import eu.dissco.sourcesystemdatachecker.domain.media.FilteredDigtialMedia;
 import eu.dissco.sourcesystemdatachecker.repository.MediaRepository;
 import eu.dissco.sourcesystemdatachecker.repository.SpecimenRepository;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static eu.dissco.sourcesystemdatachecker.TestUtils.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anySet;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
+import static org.mockito.Mockito.times;
+
 @ExtendWith(MockitoExtension.class)
 class SourceSystemDataCheckerServiceTest {
 
-  @Mock
-  private SpecimenRepository specimenRepository;
-  @Mock
-  private MediaRepository mediaRepository;
-  @Mock
-  private RabbitMqPublisherService rabbitMqPublisherService;
-  @Mock
-  private MasSchedulerService masSchedulerService;
+	@Mock
+	private SpecimenRepository specimenRepository;
 
-  private SourceSystemDataCheckerService service;
+	@Mock
+	private MediaRepository mediaRepository;
 
-  @BeforeEach
-  void init() {
-    service = new SourceSystemDataCheckerService(specimenRepository,
-        mediaRepository, rabbitMqPublisherService, masSchedulerService);
-  }
+	@Mock
+	private RabbitMqPublisherService rabbitMqPublisherService;
 
-  @Test
-  void testNewSpecimen() {
-    // Given
-    var event = givenDigitalSpecimenEvent();
+	@Mock
+	private MasSchedulerService masSchedulerService;
 
-    given(specimenRepository.getDigitalSpecimens(anySet(), anySet())).willReturn(
-        Collections.emptyList());
+	private SourceSystemDataCheckerService service;
 
-    // When
-    service.handleMessages(Set.of(event));
+	@BeforeEach
+	void init() {
+		service = new SourceSystemDataCheckerService(specimenRepository, mediaRepository, rabbitMqPublisherService,
+				masSchedulerService);
+	}
 
-    // Then
-    then(rabbitMqPublisherService).should().publishNameUsageEvent(event);
-    then(mediaRepository).shouldHaveNoInteractions();
-  }
+	@Test
+	void testNewSpecimen() {
+		// Given
+		var event = givenDigitalSpecimenEvent();
 
-  @Test
-  void testUnchangedSpecimenNoMedia() {
-    // Given
-    var event = givenDigitalSpecimenEvent();
-    given(
-        specimenRepository.getDigitalSpecimens(Set.of(PHYSICAL_ID_1), Set.of(SOURCE_SYSTEM_PID))).willReturn(
-        List.of(givenDigitalSpecimenRecord()));
+		given(specimenRepository.getDigitalSpecimens(anySet(), anySet())).willReturn(Collections.emptyList());
 
-    // When
-    service.handleMessages(Set.of(event));
+		// When
+		service.handleMessages(Set.of(event));
 
-    // Then
-    then(rabbitMqPublisherService).shouldHaveNoInteractions();
-    then(specimenRepository).should().updateLastChecked(Set.of(SPECIMEN_DOI));
-    then(mediaRepository).shouldHaveNoInteractions();
-    then(masSchedulerService).should()
-        .scheduleMasForSpecimen(Map.of(SPECIMEN_DOI, givenDigitalSpecimenEvent()));
-    then(masSchedulerService).shouldHaveNoMoreInteractions();
-  }
+		// Then
+		then(rabbitMqPublisherService).should().publishNameUsageEvent(event);
+		then(mediaRepository).shouldHaveNoInteractions();
+	}
 
-  @Test
-  void testUnchangedSpecimenUnchangedMedia() {
-    // Given
-    var event = givenDigitalSpecimenEventWithMedia();
-    given(mediaRepository.getExistingDigitalMedia(anySet(), anySet())).willReturn(
-        Map.of(MEDIA_URI_1, givenDigitalMediaRecord()));
-    given(
-        specimenRepository.getDigitalSpecimens(Set.of(PHYSICAL_ID_1), Set.of(SOURCE_SYSTEM_PID))).willReturn(
-        List.of(givenDigitalSpecimenRecordWithMedia()));
-    var filteredMedia = new FilteredDigtialMedia(Set.of(), Set.of(givenDigitalMediaRecord()));
+	@Test
+	void testUnchangedSpecimenNoMedia() {
+		// Given
+		var event = givenDigitalSpecimenEvent();
+		given(specimenRepository.getDigitalSpecimens(Set.of(PHYSICAL_ID_1), Set.of(SOURCE_SYSTEM_PID)))
+			.willReturn(List.of(givenDigitalSpecimenRecord()));
 
-    // When
-    service.handleMessages(Set.of(event));
+		// When
+		service.handleMessages(Set.of(event));
 
-    // Then
-    then(rabbitMqPublisherService).shouldHaveNoInteractions();
-    then(specimenRepository).should().updateLastChecked(Set.of(SPECIMEN_DOI));
-    then(mediaRepository).should().updateLastChecked(Set.of(MEDIA_DOI_1));
-    then(masSchedulerService).should().scheduleMasForSpecimen(Map.of(SPECIMEN_DOI, event));
-    then(masSchedulerService).should().scheduleMasForMedia(filteredMedia, Set.of(event));
-  }
+		// Then
+		then(rabbitMqPublisherService).shouldHaveNoInteractions();
+		then(specimenRepository).should().updateLastChecked(Set.of(SPECIMEN_DOI));
+		then(mediaRepository).shouldHaveNoInteractions();
+		then(masSchedulerService).should().scheduleMasForSpecimen(Map.of(SPECIMEN_DOI, givenDigitalSpecimenEvent()));
+		then(masSchedulerService).shouldHaveNoMoreInteractions();
+	}
 
-  @Test
-  void testChangedSpecimenNoMedia() {
-    // Given
-    var event = givenDigitalSpecimenEvent(PHYSICAL_ID_1, true, List.of());
-    given(
-        specimenRepository.getDigitalSpecimens(Set.of(PHYSICAL_ID_1), Set.of(SOURCE_SYSTEM_PID))).willReturn(
-        List.of(givenDigitalSpecimenRecord()));
+	@Test
+	void testUnchangedSpecimenUnchangedMedia() {
+		// Given
+		var event = givenDigitalSpecimenEventWithMedia();
+		given(mediaRepository.getExistingDigitalMedia(anySet(), anySet()))
+			.willReturn(Map.of(MEDIA_URI_1, givenDigitalMediaRecord()));
+		given(specimenRepository.getDigitalSpecimens(Set.of(PHYSICAL_ID_1), Set.of(SOURCE_SYSTEM_PID)))
+			.willReturn(List.of(givenDigitalSpecimenRecordWithMedia()));
+		var filteredMedia = new FilteredDigtialMedia(Set.of(), Set.of(givenDigitalMediaRecord()));
 
-    // When
-    service.handleMessages(Set.of(event));
+		// When
+		service.handleMessages(Set.of(event));
 
-    // Then
-    then(rabbitMqPublisherService).should().publishNameUsageEvent(event);
-    then(specimenRepository).shouldHaveNoMoreInteractions();
-    then(mediaRepository).shouldHaveNoInteractions();
-    then(masSchedulerService).shouldHaveNoInteractions();
-  }
+		// Then
+		then(rabbitMqPublisherService).shouldHaveNoInteractions();
+		then(specimenRepository).should().updateLastChecked(Set.of(SPECIMEN_DOI));
+		then(mediaRepository).should().updateLastChecked(Set.of(MEDIA_DOI_1));
+		then(masSchedulerService).should().scheduleMasForSpecimen(Map.of(SPECIMEN_DOI, event));
+		then(masSchedulerService).should().scheduleMasForMedia(filteredMedia, Set.of(event));
+	}
 
-  @Test
-  void testChangedSpecimenWithMedia() {
-    // Given
-    var event = givenDigitalSpecimenEvent(PHYSICAL_ID_1, true, List.of(givenDigitalMediaEvent()));
-    given(mediaRepository.getExistingDigitalMedia(anySet(), anySet())).willReturn(
-        Map.of(MEDIA_URI_1, givenDigitalMediaRecord()));
-    given(
-        specimenRepository.getDigitalSpecimens(Set.of(PHYSICAL_ID_1), Set.of(SOURCE_SYSTEM_PID))).willReturn(
-        List.of(givenDigitalSpecimenRecordWithMedia()));
+	@Test
+	void testChangedSpecimenNoMedia() {
+		// Given
+		var event = givenDigitalSpecimenEvent(PHYSICAL_ID_1, true, List.of());
+		given(specimenRepository.getDigitalSpecimens(Set.of(PHYSICAL_ID_1), Set.of(SOURCE_SYSTEM_PID)))
+			.willReturn(List.of(givenDigitalSpecimenRecord()));
 
-    // When
-    service.handleMessages(Set.of(event));
+		// When
+		service.handleMessages(Set.of(event));
 
-    // Then
-    then(rabbitMqPublisherService).should().publishNameUsageEvent(event);
-    then(specimenRepository).shouldHaveNoMoreInteractions();
-    then(mediaRepository).shouldHaveNoMoreInteractions();
-    then(masSchedulerService).shouldHaveNoInteractions();
-  }
+		// Then
+		then(rabbitMqPublisherService).should().publishNameUsageEvent(event);
+		then(specimenRepository).shouldHaveNoMoreInteractions();
+		then(mediaRepository).shouldHaveNoInteractions();
+		then(masSchedulerService).shouldHaveNoInteractions();
+	}
 
+	@Test
+	void testChangedSpecimenWithMedia() {
+		// Given
+		var event = givenDigitalSpecimenEvent(PHYSICAL_ID_1, true, List.of(givenDigitalMediaEvent()));
+		given(mediaRepository.getExistingDigitalMedia(anySet(), anySet()))
+			.willReturn(Map.of(MEDIA_URI_1, givenDigitalMediaRecord()));
+		given(specimenRepository.getDigitalSpecimens(Set.of(PHYSICAL_ID_1), Set.of(SOURCE_SYSTEM_PID)))
+			.willReturn(List.of(givenDigitalSpecimenRecordWithMedia()));
 
-  @Test
-  void testSpecimenWithNewMediaEr() {
-    // Given
-    var event = givenDigitalSpecimenEvent(PHYSICAL_ID_1, false,
-        List.of(givenDigitalMediaEvent(), givenDigitalMediaEvent(MEDIA_URI_2, false)));
-    given(mediaRepository.getExistingDigitalMedia(anySet(), anySet())).willReturn(
-        Map.of(MEDIA_URI_1, givenDigitalMediaRecord()));
-    given(
-        specimenRepository.getDigitalSpecimens(Set.of(PHYSICAL_ID_1), Set.of(SOURCE_SYSTEM_PID))).willReturn(
-        List.of(givenDigitalSpecimenRecordWithMedia()));
+		// When
+		service.handleMessages(Set.of(event));
 
-    // When
-    service.handleMessages(Set.of(event));
+		// Then
+		then(rabbitMqPublisherService).should().publishNameUsageEvent(event);
+		then(specimenRepository).shouldHaveNoMoreInteractions();
+		then(mediaRepository).shouldHaveNoMoreInteractions();
+		then(masSchedulerService).shouldHaveNoInteractions();
+	}
 
-    // Then
-    then(rabbitMqPublisherService).should().publishNameUsageEvent(event);
-    then(specimenRepository).shouldHaveNoMoreInteractions();
-    then(mediaRepository).shouldHaveNoMoreInteractions();
-    then(masSchedulerService).shouldHaveNoInteractions();
-  }
+	@Test
+	void testSpecimenWithNewMediaEr() {
+		// Given
+		var event = givenDigitalSpecimenEvent(PHYSICAL_ID_1, false,
+				List.of(givenDigitalMediaEvent(), givenDigitalMediaEvent(MEDIA_URI_2, false)));
+		given(mediaRepository.getExistingDigitalMedia(anySet(), anySet()))
+			.willReturn(Map.of(MEDIA_URI_1, givenDigitalMediaRecord()));
+		given(specimenRepository.getDigitalSpecimens(Set.of(PHYSICAL_ID_1), Set.of(SOURCE_SYSTEM_PID)))
+			.willReturn(List.of(givenDigitalSpecimenRecordWithMedia()));
 
-  @Test
-  void testSpecimenWithRemovedMediaEr() {
-    // Given
-    var event = givenDigitalSpecimenEvent(PHYSICAL_ID_1, false,
-        List.of(givenDigitalMediaEvent()));
-    given(mediaRepository.getExistingDigitalMedia(anySet(), anySet())).willReturn(
-        Map.of(MEDIA_URI_1, givenDigitalMediaRecord(), MEDIA_URI_2,
-            givenDigitalMediaRecord(MEDIA_DOI_2, MEDIA_URI_2)));
-    given(
-        specimenRepository.getDigitalSpecimens(Set.of(PHYSICAL_ID_1), Set.of(SOURCE_SYSTEM_PID))).willReturn(
-        List.of(givenDigitalSpecimenRecord(SPECIMEN_DOI, PHYSICAL_ID_1, Map.of(
-            MEDIA_URI_1, MEDIA_DOI_1, MEDIA_URI_2, MEDIA_DOI_2))));
+		// When
+		service.handleMessages(Set.of(event));
 
-    // When
-    service.handleMessages(Set.of(event));
+		// Then
+		then(rabbitMqPublisherService).should().publishNameUsageEvent(event);
+		then(specimenRepository).shouldHaveNoMoreInteractions();
+		then(mediaRepository).shouldHaveNoMoreInteractions();
+		then(masSchedulerService).shouldHaveNoInteractions();
+	}
 
-    // Then
-    then(rabbitMqPublisherService).should().publishNameUsageEvent(event);
-    then(specimenRepository).shouldHaveNoMoreInteractions();
-    then(mediaRepository).shouldHaveNoMoreInteractions();
-    then(masSchedulerService).shouldHaveNoInteractions();
-  }
+	@Test
+	void testSpecimenWithRemovedMediaEr() {
+		// Given
+		var event = givenDigitalSpecimenEvent(PHYSICAL_ID_1, false, List.of(givenDigitalMediaEvent()));
+		given(mediaRepository.getExistingDigitalMedia(anySet(), anySet())).willReturn(Map.of(MEDIA_URI_1,
+				givenDigitalMediaRecord(), MEDIA_URI_2, givenDigitalMediaRecord(MEDIA_DOI_2, MEDIA_URI_2)));
+		given(specimenRepository.getDigitalSpecimens(Set.of(PHYSICAL_ID_1), Set.of(SOURCE_SYSTEM_PID)))
+			.willReturn(List.of(givenDigitalSpecimenRecord(SPECIMEN_DOI, PHYSICAL_ID_1,
+					Map.of(MEDIA_URI_1, MEDIA_DOI_1, MEDIA_URI_2, MEDIA_DOI_2))));
 
-  @Test
-  void testUnchangedSpecimenChangedMedia() {
-    // Given
-    var mediaEvent = givenDigitalMediaEvent(MEDIA_URI_1, true);
-    var specimenEvent = givenDigitalSpecimenEvent(PHYSICAL_ID_1, false, List.of(mediaEvent));
-    given(mediaRepository.getExistingDigitalMedia(anySet(), anySet())).willReturn(
-        Map.of(MEDIA_URI_1, givenDigitalMediaRecord()));
-    given(
-        specimenRepository.getDigitalSpecimens(Set.of(PHYSICAL_ID_1), Set.of(SOURCE_SYSTEM_PID))).willReturn(
-        List.of(givenDigitalSpecimenRecordWithMedia()));
+		// When
+		service.handleMessages(Set.of(event));
 
-    // When
-    service.handleMessages(Set.of(specimenEvent));
+		// Then
+		then(rabbitMqPublisherService).should().publishNameUsageEvent(event);
+		then(specimenRepository).shouldHaveNoMoreInteractions();
+		then(mediaRepository).shouldHaveNoMoreInteractions();
+		then(masSchedulerService).shouldHaveNoInteractions();
+	}
 
-    // Then
-    then(rabbitMqPublisherService).should().publishMediaEvent(mediaEvent);
-    then(rabbitMqPublisherService).shouldHaveNoMoreInteractions();
-    then(specimenRepository).should().updateLastChecked(Set.of(SPECIMEN_DOI));
-    then(mediaRepository).shouldHaveNoMoreInteractions();
-    then(masSchedulerService).should().scheduleMasForSpecimen(Map.of(SPECIMEN_DOI, specimenEvent));
-  }
+	@Test
+	void testUnchangedSpecimenChangedMedia() {
+		// Given
+		var mediaEvent = givenDigitalMediaEvent(MEDIA_URI_1, true);
+		var specimenEvent = givenDigitalSpecimenEvent(PHYSICAL_ID_1, false, List.of(mediaEvent));
+		given(mediaRepository.getExistingDigitalMedia(anySet(), anySet()))
+			.willReturn(Map.of(MEDIA_URI_1, givenDigitalMediaRecord()));
+		given(specimenRepository.getDigitalSpecimens(Set.of(PHYSICAL_ID_1), Set.of(SOURCE_SYSTEM_PID)))
+			.willReturn(List.of(givenDigitalSpecimenRecordWithMedia()));
 
+		// When
+		service.handleMessages(Set.of(specimenEvent));
 
-  @Test
-  void testTwoNewSpecimens() {
-    // Given
-    var event = givenDigitalSpecimenEvent();
-    var event2 = givenDigitalSpecimenEvent(PHYSICAL_ID_2, false, List.of());
+		// Then
+		then(rabbitMqPublisherService).should().publishMediaEvent(mediaEvent);
+		then(rabbitMqPublisherService).shouldHaveNoMoreInteractions();
+		then(specimenRepository).should().updateLastChecked(Set.of(SPECIMEN_DOI));
+		then(mediaRepository).shouldHaveNoMoreInteractions();
+		then(masSchedulerService).should().scheduleMasForSpecimen(Map.of(SPECIMEN_DOI, specimenEvent));
+	}
 
-    given(specimenRepository.getDigitalSpecimens(anySet(), anySet())).willReturn(
-        Collections.emptyList());
+	@Test
+	void testTwoNewSpecimens() {
+		// Given
+		var event = givenDigitalSpecimenEvent();
+		var event2 = givenDigitalSpecimenEvent(PHYSICAL_ID_2, false, List.of());
 
-    // When
-    service.handleMessages(Set.of(event, event2));
+		given(specimenRepository.getDigitalSpecimens(anySet(), anySet())).willReturn(Collections.emptyList());
 
-    // Then
-    then(rabbitMqPublisherService).should(times(2)).publishNameUsageEvent(any());
-    then(specimenRepository).shouldHaveNoMoreInteractions();
-    then(masSchedulerService).shouldHaveNoInteractions();
-    then(mediaRepository).shouldHaveNoInteractions();
-  }
+		// When
+		service.handleMessages(Set.of(event, event2));
 
+		// Then
+		then(rabbitMqPublisherService).should(times(2)).publishNameUsageEvent(any());
+		then(specimenRepository).shouldHaveNoMoreInteractions();
+		then(masSchedulerService).shouldHaveNoInteractions();
+		then(mediaRepository).shouldHaveNoInteractions();
+	}
 
-  @Test
-  void testOneNewSpecimenOneChanged() {
-    // Given
-    var event = givenDigitalSpecimenEvent(PHYSICAL_ID_1, true, List.of()); // exists, is changed
-    var event2 = givenDigitalSpecimenEvent(PHYSICAL_ID_2, false, List.of()); // New
+	@Test
+	void testOneNewSpecimenOneChanged() {
+		// Given
+		var event = givenDigitalSpecimenEvent(PHYSICAL_ID_1, true, List.of()); // exists,
+																				// is
+																				// changed
+		var event2 = givenDigitalSpecimenEvent(PHYSICAL_ID_2, false, List.of()); // New
 
-    given(specimenRepository.getDigitalSpecimens(anySet(), anySet())).willReturn(
-        List.of(givenDigitalSpecimenRecord()));
+		given(specimenRepository.getDigitalSpecimens(anySet(), anySet()))
+			.willReturn(List.of(givenDigitalSpecimenRecord()));
 
-    // When
-    service.handleMessages(Set.of(event, event2));
+		// When
+		service.handleMessages(Set.of(event, event2));
 
-    // Then
-    then(rabbitMqPublisherService).should(times(2)).publishNameUsageEvent(any());
-    then(masSchedulerService).shouldHaveNoInteractions();
-    then(mediaRepository).shouldHaveNoInteractions();
-  }
+		// Then
+		then(rabbitMqPublisherService).should(times(2)).publishNameUsageEvent(any());
+		then(masSchedulerService).shouldHaveNoInteractions();
+		then(mediaRepository).shouldHaveNoInteractions();
+	}
 
+	@Test
+	void testOneNewSpecimenOneUnchanged() {
+		// Given
+		var event = givenDigitalSpecimenEvent(PHYSICAL_ID_1, false, List.of()); // exists,
+																				// is
+																				// changed
+		var event2 = givenDigitalSpecimenEvent(PHYSICAL_ID_2, false, List.of()); // New
 
-  @Test
-  void testOneNewSpecimenOneUnchanged() {
-    // Given
-    var event = givenDigitalSpecimenEvent(PHYSICAL_ID_1, false, List.of()); // exists, is changed
-    var event2 = givenDigitalSpecimenEvent(PHYSICAL_ID_2, false, List.of()); // New
+		given(specimenRepository.getDigitalSpecimens(anySet(), anySet()))
+			.willReturn(List.of(givenDigitalSpecimenRecord()));
 
-    given(specimenRepository.getDigitalSpecimens(anySet(), anySet())).willReturn(
-        List.of(givenDigitalSpecimenRecord()));
+		// When
+		service.handleMessages(Set.of(event, event2));
 
-    // When
-    service.handleMessages(Set.of(event, event2));
+		// Then
+		then(rabbitMqPublisherService).should().publishNameUsageEvent(event2);
+		then(masSchedulerService).should().scheduleMasForSpecimen(Map.of(SPECIMEN_DOI, event));
+		then(mediaRepository).shouldHaveNoInteractions();
+	}
 
-    // Then
-    then(rabbitMqPublisherService).should().publishNameUsageEvent(event2);
-    then(masSchedulerService).should().scheduleMasForSpecimen(Map.of(SPECIMEN_DOI, event));
-    then(mediaRepository).shouldHaveNoInteractions();
-  }
+	@Test
+	void testTwoNewSpecimensNonUniqueMedia() {
+		// Given
+		var event = givenDigitalSpecimenEventWithMedia();
+		var event2 = givenDigitalSpecimenEvent(PHYSICAL_ID_2, false, List.of(givenDigitalMediaEvent()));
 
-  @Test
-  void testTwoNewSpecimensNonUniqueMedia() {
-    // Given
-    var event = givenDigitalSpecimenEventWithMedia();
-    var event2 = givenDigitalSpecimenEvent(PHYSICAL_ID_2, false, List.of(givenDigitalMediaEvent()));
+		given(specimenRepository.getDigitalSpecimens(anySet(), anySet())).willReturn(Collections.emptyList());
+		given(mediaRepository.getExistingDigitalMedia(anySet(), anySet())).willReturn(Collections.emptyMap());
 
-    given(specimenRepository.getDigitalSpecimens(anySet(), anySet())).willReturn(
-        Collections.emptyList());
-    given(mediaRepository.getExistingDigitalMedia(anySet(), anySet())).willReturn(
-        Collections.emptyMap());
+		// When
+		service.handleMessages(Set.of(event, event2));
 
-    // When
-    service.handleMessages(Set.of(event, event2));
-
-    // Then
-    then(rabbitMqPublisherService).should(times(2)).publishNameUsageEvent(any());
-    then(masSchedulerService).shouldHaveNoMoreInteractions();
-  }
+		// Then
+		then(rabbitMqPublisherService).should(times(2)).publishNameUsageEvent(any());
+		then(masSchedulerService).shouldHaveNoMoreInteractions();
+	}
 
 }

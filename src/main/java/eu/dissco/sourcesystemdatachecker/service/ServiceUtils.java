@@ -4,14 +4,14 @@ import eu.dissco.sourcesystemdatachecker.domain.media.DigitalMediaEvent;
 
 public class ServiceUtils {
 
-  private ServiceUtils() {
-    // Utility class
-  }
+	private ServiceUtils() {
+		// Utility class
+	}
 
-  protected static final String DOI_PROXY = "https://doi.org/";
+	protected static final String DOI_PROXY = "https://doi.org/";
 
-  protected static String getAccessUri(DigitalMediaEvent mediaEvent) {
-    return mediaEvent.digitalMediaWrapper().attributes().getAcAccessURI();
-  }
+	protected static String getAccessUri(DigitalMediaEvent mediaEvent) {
+		return mediaEvent.digitalMediaWrapper().attributes().getAcAccessURI();
+	}
 
 }

@@ -8,10 +8,12 @@ import eu.dissco.sourcesystemdatachecker.database.jooq.Indexes;
 import eu.dissco.sourcesystemdatachecker.database.jooq.Keys;
 import eu.dissco.sourcesystemdatachecker.database.jooq.Public;
 import eu.dissco.sourcesystemdatachecker.database.jooq.tables.records.DigitalMediaObjectRecord;
+
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+
 import org.jooq.Condition;
 import org.jooq.Field;
 import org.jooq.Index;
@@ -21,13 +23,14 @@ import org.jooq.PlainSQL;
 import org.jooq.QueryPart;
 import org.jooq.SQL;
 import org.jooq.Schema;
-import org.jooq.Select;
 import org.jooq.Stringly;
 import org.jooq.Table;
 import org.jooq.TableField;
+import org.jooq.TableLike;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.Internal;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -106,8 +109,7 @@ public class DigitalMediaObject extends TableImpl<DigitalMediaObjectRecord> {
     /**
      * The column <code>public.digital_media_object.source_system_id</code>.
      */
-    public final TableField<DigitalMediaObjectRecord, String> SOURCE_SYSTEM_ID = createField(
-        DSL.name("source_system_id"), SQLDataType.CLOB, this, "");
+    public final TableField<DigitalMediaObjectRecord, String> SOURCE_SYSTEM_ID = createField(DSL.name("source_system_id"), SQLDataType.CLOB, this, "");
 
     private DigitalMediaObject(Name alias, Table<DigitalMediaObjectRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
@@ -147,9 +149,7 @@ public class DigitalMediaObject extends TableImpl<DigitalMediaObjectRecord> {
 
     @Override
     public List<Index> getIndexes() {
-        return Arrays.asList(Indexes.DIGITAL_MEDIA_OBJECT_ID_IDX,
-            Indexes.DIGITAL_MEDIA_OBJECT_ID_VERSION_URL,
-            Indexes.DIGITAL_MEDIA_SOURCE_SYSTEM_ID_INDEX);
+        return Arrays.asList(Indexes.DIGITAL_MEDIA_OBJECT_ID_IDX, Indexes.DIGITAL_MEDIA_OBJECT_ID_VERSION_URL, Indexes.DIGITAL_MEDIA_SOURCE_SYSTEM_ID_INDEX);
     }
 
     @Override
@@ -201,7 +201,7 @@ public class DigitalMediaObject extends TableImpl<DigitalMediaObjectRecord> {
      */
     @Override
     public DigitalMediaObject where(Condition condition) {
-        return new DigitalMediaObject(getQualifiedName(), aliased() ? this : null, null, condition);
+        return new DigitalMediaObject(getQualifiedName(), aliased() ? this : null, null, Internal.condition(this, condition));
     }
 
     /**
@@ -268,7 +268,7 @@ public class DigitalMediaObject extends TableImpl<DigitalMediaObjectRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public DigitalMediaObject whereExists(Select<?> select) {
+    public DigitalMediaObject whereExists(TableLike<?> select) {
         return where(DSL.exists(select));
     }
 
@@ -276,7 +276,7 @@ public class DigitalMediaObject extends TableImpl<DigitalMediaObjectRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public DigitalMediaObject whereNotExists(Select<?> select) {
+    public DigitalMediaObject whereNotExists(TableLike<?> select) {
         return where(DSL.notExists(select));
     }
 }

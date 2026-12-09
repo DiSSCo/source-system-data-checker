@@ -12,45 +12,49 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties(prefix = "rabbitmq")
 public class RabbitMqProperties {
 
-  @Positive
-  private int batchSize = 500;
+	@Positive
+	private int batchSize = 500;
 
-  private NameUsage nameUsage = new NameUsage();
-  private Media media = new Media();
-  private MasScheduler masScheduler = new MasScheduler();
+	private NameUsage nameUsage = new NameUsage();
 
-  @Data
-  @Validated
-  public static class NameUsage {
+	private Media media = new Media();
 
-    @NotBlank
-    private String exchangeName = "nu-search-exchange";
+	private MasScheduler masScheduler = new MasScheduler();
 
-    @NotNull
-    private String routingKeyName = "nu-search";
-  }
+	@Data
+	@Validated
+	public static class NameUsage {
 
+		@NotBlank
+		private String exchangeName = "nu-search-exchange";
 
-  @Data
-  @Validated
-  public static class Media {
+		@NotNull
+		private String routingKeyName = "nu-search";
 
-    @NotBlank
-    private String exchangeName = "digital-media-exchange";
+	}
 
-    @NotNull
-    private String routingKeyName = "digital-media";
-  }
+	@Data
+	@Validated
+	public static class Media {
 
-  @Data
-  @Validated
-  public static class MasScheduler {
+		@NotBlank
+		private String exchangeName = "digital-media-exchange";
 
-    @NotBlank
-    private String exchangeName = "mas-scheduler-exchange";
+		@NotNull
+		private String routingKeyName = "digital-media";
 
-    @NotNull
-    private String routingKeyName = "mas-scheduler";
-  }
+	}
+
+	@Data
+	@Validated
+	public static class MasScheduler {
+
+		@NotBlank
+		private String exchangeName = "mas-scheduler-exchange";
+
+		@NotNull
+		private String routingKeyName = "mas-scheduler";
+
+	}
 
 }
